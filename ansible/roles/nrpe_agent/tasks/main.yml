@@ -1,0 +1,28 @@
+---
+- name: Install NRPE agent and monitoring plugins
+  ansible.builtin.apt:
+    name:
+      - nagios-nrpe-server
+      - monitoring-plugins-basic
+      - monitoring-plugins-standard
+    state: present
+
+- name: Allow the Nagios server to query this node
+  ansible.builtin.lineinfile:
+    path: /etc/nagios/nrpe.cfg
+    regexp: '^allowed_hosts='
+    line: "allowed_hosts=127.0.0.1,::1,{{ hostvars[groups['monitor'][0]].private_ip }}"
+  notify: restart nrpe
+
+- name: Add custom NRPE checks
+  ansible.builtin.template:
+    src: custom_checks.cfg.j2
+    dest: /etc/nagios/nrpe.d/custom_checks.cfg
+    mode: "0644"
+  notify: restart nrpe
+
+- name: Start and enable NRPE
+  ansible.builtin.service:
+    name: nagios-nrpe-server
+    state: started
+    enabled: true

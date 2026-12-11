@@ -1,0 +1,73 @@
+# Managed by Ansible - do not edit by hand
+
+define command {
+    command_name    check_nrpe_cmd
+    command_line    /usr/lib/nagios/plugins/check_nrpe -H $HOSTADDRESS$ -t 20 -c $ARG1$
+}
+
+{% for h in groups['web'] %}
+# ------------------ {{ h }} ------------------
+define host {
+    use         linux-server
+    host_name   {{ h }}
+    alias       Web server {{ h }}
+    address     {{ hostvars[h].private_ip }}
+}
+
+define service {
+    use                  generic-service
+    host_name            {{ h }}
+    service_description  PING
+    check_command        check_ping!100.0,20%!500.0,60%
+}
+
+define service {
+    use                  generic-service
+    host_name            {{ h }}
+    service_description  HTTP
+    check_command        check_http
+}
+
+define service {
+    use                  generic-service
+    host_name            {{ h }}
+    service_description  SSH
+    check_command        check_ssh
+}
+
+define service {
+    use                  generic-service
+    host_name            {{ h }}
+    service_description  CPU Load
+    check_command        check_nrpe_cmd!check_load_custom
+}
+
+define service {
+    use                  generic-service
+    host_name            {{ h }}
+    service_description  Disk Usage
+    check_command        check_nrpe_cmd!check_root_disk
+}
+
+define service {
+    use                  generic-service
+    host_name            {{ h }}
+    service_description  Total Processes
+    check_command        check_nrpe_cmd!check_procs_total
+}
+
+define service {
+    use                  generic-service
+    host_name            {{ h }}
+    service_description  MongoDB Database
+    check_command        check_nrpe_cmd!check_mongo
+}
+
+define service {
+    use                  generic-service
+    host_name            {{ h }}
+    service_description  MERN Express API
+    check_command        check_nrpe_cmd!check_node_api
+}
+
+{% endfor %}

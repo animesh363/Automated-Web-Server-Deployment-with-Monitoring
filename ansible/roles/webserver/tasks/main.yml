@@ -1,0 +1,86 @@
+---
+- name: Add NodeSource Node.js 20 LTS repository
+  ansible.builtin.shell: |
+    curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+  args:
+    creates: /etc/apt/sources.list.d/nodesource.list
+
+- name: Add MongoDB 7.0 GPG key and repository
+  ansible.builtin.shell: |
+    curl -fsSL https://www.mongodb.org/static/pgp/server-7.0.asc | gpg --dearmor -o /usr/share/keyrings/mongodb-server-7.0.gpg
+    echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-7.0.gpg ] https://repo.mongodb.org/apt/ubuntu jammy/mongodb-org/7.0 multiverse" > /etc/apt/sources.list.d/mongodb-org-7.0.list
+  args:
+    executable: /bin/bash
+    creates: /etc/apt/sources.list.d/mongodb-org-7.0.list
+
+- name: Install Nginx, Node.js, and MongoDB
+  ansible.builtin.apt:
+    update_cache: true
+    name:
+      - nginx
+      - nodejs
+      - mongodb-org
+    state: present
+
+- name: Start and enable MongoDB
+  ansible.builtin.service:
+    name: mongod
+    state: started
+    enabled: true
+
+- name: Ensure /opt/devops-app directory exists
+  ansible.builtin.file:
+    path: /opt/devops-app
+    state: directory
+    mode: "0755"
+
+- name: Copy MERN backend and frontend source to server
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../app/{{ item }}"
+    dest: /opt/devops-app/
+    mode: preserve
+  loop:
+    - backend
+    - frontend
+
+- name: Install Express backend dependencies
+  ansible.builtin.command: npm install --omit=dev
+  args:
+    chdir: /opt/devops-app/backend
+  notify: restart devops-backend
+
+- name: Install React frontend dependencies and build
+  ansible.builtin.shell: |
+    npm install
+    npm run build
+  args:
+    chdir: /opt/devops-app/frontend
+  notify: restart nginx
+
+- name: Install devops-backend systemd service
+  ansible.builtin.template:
+    src: devops-backend.service.j2
+    dest: /etc/systemd/system/devops-backend.service
+    mode: "0644"
+  notify:
+    - reload systemd
+    - restart devops-backend
+
+- name: Start and enable devops-backend service
+  ansible.builtin.service:
+    name: devops-backend
+    state: started
+    enabled: true
+
+- name: Configure Nginx to serve React build and proxy /api/
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/sites-available/default
+    mode: "0644"
+  notify: restart nginx
+
+- name: Start and enable Nginx
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true

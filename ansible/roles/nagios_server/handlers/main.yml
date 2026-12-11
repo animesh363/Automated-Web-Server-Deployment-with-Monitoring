@@ -1,0 +1,10 @@
+---
+- name: restart nagios
+  ansible.builtin.service:
+    name: nagios4
+    state: restarted
+
+- name: restart apache
+  ansible.builtin.service:
+    name: apache2
+    state: restarted

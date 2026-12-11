@@ -1,0 +1,7 @@
+---
+# Nagios web dashboard login. CHANGE THE PASSWORD before you run the playbook.
+# (Optional improvement: encrypt this file with "ansible-vault encrypt group_vars/all.yml")
+nagios_admin_user: nagiosadmin
+nagios_admin_password: "ChangeMe@123"
+
+project_title: "Automated Web Server Deployment with Monitoring"

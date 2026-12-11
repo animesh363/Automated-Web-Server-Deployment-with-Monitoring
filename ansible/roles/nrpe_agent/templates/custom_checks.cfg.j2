@@ -1,0 +1,6 @@
+# Managed by Ansible - custom checks that Nagios can ask this server to run
+command[check_load_custom]=/usr/lib/nagios/plugins/check_load -r -w 2.0,1.5,1.0 -c 4.0,3.0,2.0
+command[check_root_disk]=/usr/lib/nagios/plugins/check_disk -w 20% -c 10% -p /
+command[check_procs_total]=/usr/lib/nagios/plugins/check_procs -w 250 -c 400
+command[check_mongo]=/usr/lib/nagios/plugins/check_procs -c 1: -C mongod
+command[check_node_api]=/usr/lib/nagios/plugins/check_http -H 127.0.0.1 -p 5000 -u /api/health

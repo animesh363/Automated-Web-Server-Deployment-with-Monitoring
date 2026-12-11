@@ -1,0 +1,55 @@
+---
+- name: Install Nagios, Apache, PHP and plugins
+  ansible.builtin.apt:
+    name:
+      - apache2
+      - libapache2-mod-php
+      - nagios4
+      - monitoring-plugins-basic
+      - monitoring-plugins-standard
+      - nagios-nrpe-plugin
+    state: present
+
+- name: Enable required Apache modules
+  ansible.builtin.command: "a2enmod {{ item }}"
+  loop:
+    - cgi
+    - auth_digest
+    - authz_core
+  register: a2enmod_result
+  changed_when: "'Enabling module' in a2enmod_result.stdout"
+  notify: restart apache
+
+- name: Create Nagios web admin user
+  ansible.builtin.shell: |
+    REALM=$(grep -h -m1 'AuthName' /etc/apache2/conf-enabled/nagios4-cgi.conf 2>/dev/null | sed 's/.*AuthName *"\(.*\)".*/\1/')
+    [ -z "$REALM" ] && REALM="Nagios4 Access"
+    HASH=$(printf '%s:%s:%s' "{{ nagios_admin_user }}" "$REALM" "{{ nagios_admin_password }}" | md5sum | cut -d' ' -f1)
+    echo "{{ nagios_admin_user }}:$REALM:$HASH" > /etc/nagios4/htdigest.users
+    chown root:www-data /etc/nagios4/htdigest.users
+    chmod 640 /etc/nagios4/htdigest.users
+  args:
+    executable: /bin/bash
+  no_log: true
+  changed_when: true
+  notify: restart apache
+
+- name: Add monitored hosts, services and commands
+  ansible.builtin.template:
+    src: monitored_hosts.cfg.j2
+    dest: /etc/nagios4/conf.d/monitored_hosts.cfg
+    mode: "0644"
+  notify: restart nagios
+
+- name: Validate the Nagios configuration
+  ansible.builtin.command: nagios4 -v /etc/nagios4/nagios.cfg
+  changed_when: false
+
+- name: Start and enable Nagios and Apache
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - nagios4
+    - apache2

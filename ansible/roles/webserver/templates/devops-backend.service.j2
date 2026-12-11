@@ -1,0 +1,19 @@
+[Unit]
+Description=DevOps Monitor Express API (MERN Backend)
+After=network.target mongod.service
+Requires=mongod.service
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/devops-app/backend
+Environment=PORT=5000
+Environment=MONGO_URI=mongodb://127.0.0.1:27017/devops_monitor
+Environment=SERVER_NAME={{ inventory_hostname }}
+Environment=NAGIOS_URL=http://{{ hostvars[groups['monitor'][0]].public_ip }}/nagios4/
+ExecStart=/usr/bin/node /opt/devops-app/backend/server.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

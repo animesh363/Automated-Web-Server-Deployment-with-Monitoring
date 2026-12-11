@@ -1,0 +1,46 @@
+# Terraform state, cache & variable overrides
+terraform/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+terraform/.terraform.lock.hcl
+crash.log
+override.tf
+override.tf.json
+
+# AWS credentials & exported key CSVs
+.aws/
+*credentials*
+*accessKeys*.csv
+*rootkey*.csv
+awscliv2.zip
+
+# SSH keys & certificates
+*.pem
+*.key
+*.ppk
+*.pub
+devops-key*
+id_rsa*
+id_ed25519*
+
+# Environment & secret files
+.env
+.env.*
+!.env.example
+*.secret
+ansible/.vault_pass*
+
+# Ansible generated/runtime files
+ansible/inventory.ini
+*.retry
+
+# Node.js / React build artifacts
+node_modules/
+app/frontend/dist/
+npm-debug.log*
+
+# OS / Editor files
+.DS_Store
+Thumbs.db

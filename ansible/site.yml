@@ -1,0 +1,20 @@
+---
+# Master playbook: run with   ansible-playbook site.yml
+- name: Prepare all servers
+  hosts: all
+  become: true
+  roles:
+    - common
+
+- name: Configure web servers (Nginx + website + NRPE agent)
+  hosts: web
+  become: true
+  roles:
+    - webserver
+    - nrpe_agent
+
+- name: Configure monitoring server (Nagios)
+  hosts: monitor
+  become: true
+  roles:
+    - nagios_server
